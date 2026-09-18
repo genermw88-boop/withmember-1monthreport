@@ -48,7 +48,16 @@ def generate_structured_sections(data_dict):
         f"• [고객 소통] 등록된 리뷰 100% 답글 완료({r_count}건)를 통한 플레이스 최적화 지수(SEO) 상승 반영"
     )
 
-    # 3. 체험단 / 기자단 배포 보고
+    # 3. 새소식 업로드 현황 (전문적인 AI 템플릿 다변화)
+    n_count = data_dict.get('새소식 업로드 수', 0)
+    news_templates = [
+        f"• [정보 최신화] 당월 플레이스 새소식 {n_count}건 업로드를 통해 매장 프로모션 및 최신 정보를 잠재 고객에게 성공적으로 전달하였습니다.\n• [활성 지수 상승] 주기적인 정보 업데이트를 통해 네이버 플레이스 활동 지수를 높이고 검색 가시성을 강화했습니다.",
+        f"• [고객 인게이지먼트] 월 {n_count}건의 새소식 발행으로 매장의 매력도를 어필하고 신규/재방문 유도 마케팅을 전개했습니다.\n• [알고리즘 최적화] 지속적인 페이지 업데이트 활동으로 플레이스 랭킹 알고리즘에 긍정적인 활성 데이터를 제공하였습니다.",
+        f"• [브랜딩 강화] 총 {n_count}건의 소식 업데이트를 통해 브랜드 신뢰도를 제고하고 고객과의 온라인 소통 창구를 활성화했습니다.\n• [유입 활성화] 신규 소식 알림을 통한 타겟 고객의 트래픽 유입 및 플레이스 체류 시간 증대를 적극적으로 유도 중입니다."
+    ]
+    news_text = random.choice(news_templates)
+
+    # 4. 체험단 / 기자단 배포 보고
     links = data_dict.get('리뷰링크', [])
     link_cnt = len(links)
     exp_templates = [
@@ -61,6 +70,7 @@ def generate_structured_sections(data_dict):
     return {
         "kw_sec": kw_text,
         "review_sec": review_text,
+        "news_sec": news_text,
         "exp_sec": exp_text
     }
 
@@ -74,11 +84,13 @@ with st.form("report_form"):
     with col1:
         store_name = st.text_input("매장명 *", placeholder="예: ㅁㄴㅇ")
     with col2:
-        col2_1, col2_2 = st.columns(2)
+        col2_1, col2_2, col2_3 = st.columns(3)
         with col2_1:
-            visitor_review = st.number_input("이번 달 방문자 리뷰 수", min_value=0, step=1)
+            visitor_review = st.number_input("이번 달 리뷰 수", min_value=0, step=1)
         with col2_2:
-            reply_count = st.number_input("답글 수", min_value=0, step=1)
+            reply_count = st.number_input("답글 관리 수", min_value=0, step=1)
+        with col2_3:
+            news_count = st.number_input("새소식 업로드 수", min_value=0, step=1)
 
     st.markdown("---")
     
@@ -105,7 +117,8 @@ with st.form("report_form"):
 
     custom_kw_sec = st.text_area("1) 대표키워드 분석 내용", placeholder="비워두시면 자동 생성됩니다.", height=70)
     custom_review_sec = st.text_area("2) 방문자 리뷰/답글 내용", placeholder="비워두시면 자동 생성됩니다.", height=70)
-    custom_exp_sec = st.text_area("3) 체험단/기자단 배포 보고 내용", placeholder="비워두시면 자동 생성됩니다.", height=70)
+    custom_news_sec = st.text_area("3) 새소식 업로드 보고 내용", placeholder="비워두시면 마케팅 전문 텍스트가 자동 생성됩니다.", height=70)
+    custom_exp_sec = st.text_area("4) 체험단/기자단 배포 보고 내용", placeholder="비워두시면 자동 생성됩니다.", height=70)
 
     submitted = st.form_submit_button("🚀 보고서 생성")
 
@@ -118,6 +131,7 @@ with st.form("report_form"):
                 "매장명": store_name,
                 "방문자 리뷰 수": visitor_review,
                 "답글 수": reply_count,
+                "새소식 업로드 수": news_count,
                 "대표키워드": valid_keywords,
                 "리뷰링크": valid_links,
             }
@@ -126,6 +140,7 @@ with st.form("report_form"):
 
             temp_data["kw_sec"] = custom_kw_sec.strip() if custom_kw_sec.strip() else auto_secs["kw_sec"]
             temp_data["review_sec"] = custom_review_sec.strip() if custom_review_sec.strip() else auto_secs["review_sec"]
+            temp_data["news_sec"] = custom_news_sec.strip() if custom_news_sec.strip() else auto_secs["news_sec"]
             temp_data["exp_sec"] = custom_exp_sec.strip() if custom_exp_sec.strip() else auto_secs["exp_sec"]
 
             st.session_state.report_data.append(temp_data)
@@ -147,7 +162,7 @@ def create_fitted_single_line_image(data):
     except:
         title_font = section_font = kpi_title_font = kpi_val_font = body_font = ImageFont.load_default()
 
-    img = Image.new("RGB", (img_width, 2200), color=(248, 250, 252))
+    img = Image.new("RGB", (img_width, 2400), color=(248, 250, 252))
     draw = ImageDraw.Draw(img)
 
     # 1. 상단 헤더
@@ -162,11 +177,11 @@ def create_fitted_single_line_image(data):
         if accent:
             draw.rectangle([(x1, y1), (x1 + 5, y2)], fill=accent)
 
-    # 2. 핵심 성과 지표 요약 (KPI) - 2개 지표로 화면 분할 맞춤
+    # 2. 핵심 성과 지표 요약 (KPI) - 3개 지표 분할
     draw.text((margin, y), "핵심 성과 지표 요약", font=section_font, fill=(15, 23, 42))
     y += 32
 
-    card_w = (img_width - (margin * 2) - 16) // 2
+    card_w = (img_width - (margin * 2) - 32) // 3
 
     # KPI 1 (방문자 리뷰)
     draw_card(margin, y, margin + card_w, y + 85, accent=(15, 23, 42))
@@ -178,6 +193,12 @@ def create_fitted_single_line_image(data):
     draw_card(c2_x, y, c2_x + card_w, y + 85, accent=(15, 23, 42))
     draw.text((c2_x + 16, y + 14), "고객 답글 관리", font=kpi_title_font, fill=(100, 116, 139))
     draw.text((c2_x + 16, y + 40), f"{data['답글 수']} 건", font=kpi_val_font, fill=(15, 23, 42))
+
+    # KPI 3 (새소식 업로드 수)
+    c3_x = c2_x + card_w + 16
+    draw_card(c3_x, y, c3_x + card_w, y + 85, accent=(245, 158, 11))
+    draw.text((c3_x + 16, y + 14), "새소식 업로드 발행", font=kpi_title_font, fill=(100, 116, 139))
+    draw.text((c3_x + 16, y + 40), f"{data['새소식 업로드 수']} 건", font=kpi_val_font, fill=(15, 23, 42))
 
     y += 85 + 28
 
@@ -204,21 +225,22 @@ def create_fitted_single_line_image(data):
     # [섹션 2] 리뷰 및 답글
     y = render_single_line_section("방문자 리뷰 및 고객 답글 관리 보고", data['review_sec'], y, accent_col=(15, 23, 42))
 
-    # [섹션 3] 체험단 / 기자단 배포 보고 및 리스트 (문구 + 링크 통합)
+    # [섹션 3] 새소식 업로드 현황
+    y = render_single_line_section("플레이스 새소식 업데이트 및 활성화 보고", data['news_sec'], y, accent_col=(245, 158, 11))
+
+    # [섹션 4] 체험단 / 기자단 배포 보고 및 리스트
     draw.text((margin, y), "체험단 / 기자단 배포 보고 및 리스트", font=section_font, fill=(15, 23, 42))
     y += 32
 
     exp_lines = [line.strip() for line in data['exp_sec'].split('\n') if line.strip()]
     links = data['리뷰링크']
     
-    # 카드 전체 높이 계산 (보고 내용 + 링크 리스트)
     link_section_h = (len(links) * 24) if links else 24
     card_h = max(70, (len(exp_lines) * 26) + link_section_h + 28)
 
     draw_card(margin, y, img_width - margin, y + card_h, accent=(2, 132, 199))
 
     ly = y + 14
-    # 보고 내용 출력
     for line in exp_lines:
         draw.text((margin + 18, ly), line, font=body_font, fill=(30, 41, 59))
         ly += 26
@@ -226,7 +248,6 @@ def create_fitted_single_line_image(data):
     if exp_lines:
         ly += 6
 
-    # 링크 리스트 출력
     if links:
         for i, link in enumerate(links):
             draw.text((margin + 18, ly), f"{i+1}. {link}", font=body_font, fill=(2, 132, 199))
@@ -270,13 +291,14 @@ if st.session_state.report_data:
                 kw_str = ", ".join(data['대표키워드']) if data['대표키워드'] else "주요 키워드"
                 link_count = len(data['리뷰링크'])
 
-                # 카톡 발송 문구 (플레이스 순위 내용 제거)
                 kakao_text = (
                     f"안녕하세요 대표님! [{data['매장명']}] 월간 마케팅 통합 보고서 전달드립니다.\n\n"
                     f"📌 [월간 핵심 성과 요약]\n"
                     f"• 당월 방문자 리뷰: {data['방문자 리뷰 수']}건 유입\n"
-                    f"• 고객 답글 관리: {data['답글 수']}건 (100% 완료)\n\n"
+                    f"• 고객 답글 관리: {data['답글 수']}건 (100% 완료)\n"
+                    f"• 플레이스 새소식: 당월 {data['새소식 업로드 수']}건 업로드 완료\n\n"
                     f"📌 [주요 마케팅 집행 현황]\n"
+                    f"• 플레이스 활성화: 새소식 업로드를 통한 최적화 지수(SEO) 상승 및 최신 정보 제공\n"
                     f"• 대표키워드 최적화: ({kw_str}) 상권 분석 기반 핵심 태그 구조화 완료\n"
                     f"• 체험단/기자단 배포: 당월 총 {link_count}건 콘텐츠 배포 완료\n\n"
                 )
