@@ -9,8 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 # 페이지 기본 설정
 st.set_page_config(
-    page_title="월간 마케팅 보고서 생성기", 
-    page_icon="📊", 
+    page_title="월간 마케팅 보고서 생성기",
+    page_icon="📊",
     layout="wide"
 )
 
@@ -30,10 +30,17 @@ if not os.path.exists(font_bold_path):
 if "report_data" not in st.session_state:
     st.session_state.report_data = []
 
+
 # --- [유틸리티 함수] ---
 def generate_structured_sections(data_dict):
-    secs = {"kw_sec": "", "review_sec": "", "news_sec": "", "exp_sec": ""}
-    
+    secs = {
+        "kw_sec": "",
+        "review_sec": "",
+        "news_sec": "",
+        "exp_sec": "",
+        "insta_sec": "",
+    }
+
     # 1. 대표키워드 분석 (키워드가 있을 때만)
     keywords = data_dict.get('대표키워드', [])
     if keywords:
@@ -73,7 +80,18 @@ def generate_structured_sections(data_dict):
         ]
         secs["exp_sec"] = random.choice(exp_templates)
 
+    # 5. 인스타그램 게시물 보고 (인스타 링크 1개가 있을 때만)
+    insta_link = data_dict.get('인스타링크', "").strip()
+    if insta_link:
+        insta_templates = [
+            "• [콘텐츠 발행] 매장 분위기와 핵심 메뉴/서비스 강점을 담은 인스타그램 게시물 1건 발행 완료\n• [도달 및 반응 유도] 지역 및 업종 맞춤형 해시태그 세팅으로 잠재 고객 탐색 노출 및 프로필 유입 강화",
+            "• [비주얼 브랜딩] 브랜드 톤앤매너에 맞춘 인스타그램 게시물 업로드로 매장 첫인상 및 호감도 제고\n• [방문 전환 연계] 시각적 소구력이 높은 피드 구성을 통해 매장 정보 확인 및 실제 방문 전환 유도",
+            "• [SNS 채널 관리] 핵심 소식을 담은 인스타그램 콘텐츠 발행으로 잠재 고객 접점 및 채널 활성도 향상\n• [인지도 확산] 트렌디한 피드 구성으로 타겟 고객의 저장·공유 및 자연 트래픽 유입 기반 마련"
+        ]
+        secs["insta_sec"] = random.choice(insta_templates)
+
     return secs
+
 
 # --- [메인 UI] ---
 st.title("📊 월간 마케팅 보고서 생성기")
@@ -95,7 +113,7 @@ with st.form("report_form"):
             news_count = st.number_input("새소식 업로드 수", min_value=0, step=1)
 
     st.markdown("---")
-    
+
     with st.expander("📌 대표키워드 설정 (최대 5개)", expanded=True):
         keywords = []
         k_cols = st.columns(5)
@@ -113,21 +131,30 @@ with st.form("report_form"):
                 link = st.text_input(f"리뷰 링크 {i+1}", key=f"link_{i}", placeholder="https://...")
                 links.append(link)
 
+    with st.expander("📸 인스타그램 게시물 링크 (1개)", expanded=True):
+        insta_link = st.text_input(
+            "인스타 게시물 링크",
+            key="insta_link_single",
+            placeholder="https://www.instagram.com/p/..."
+        )
+
     st.markdown("---")
-    
+
     st.subheader("💬 항목별 상세 내용 직접 수정 (선택사항)")
 
     custom_kw_sec = st.text_area("1) 대표키워드 분석 내용", placeholder="비워두시면 자동 생성됩니다. (키워드를 입력했을 경우)", height=70)
     custom_review_sec = st.text_area("2) 방문자 리뷰/답글 내용", placeholder="비워두시면 자동 생성됩니다. (리뷰/답글 수 입력 시)", height=70)
     custom_news_sec = st.text_area("3) 새소식 업로드 보고 내용", placeholder="비워두시면 마케팅 전문 텍스트가 자동 생성됩니다. (새소식 수 입력 시)", height=70)
-    custom_exp_sec = st.text_area("4) 체험단/기자단 배포 보고 내용", placeholder="비워두시면 자동 생성됩니다. (링크 입력 시)", height=70)
+    custom_exp_sec = st.text_area("4) 체험단/기자단 배포 보고 내용", placeholder="비워두시면 자동 생성됩니다. (리뷰 링크 입력 시)", height=70)
+    custom_insta_sec = st.text_area("5) 인스타그램 게시물 보고 내용", placeholder="비워두시면 자동 생성됩니다. (인스타 게시물 링크 입력 시)", height=70)
 
     submitted = st.form_submit_button("🚀 보고서 생성")
 
     if submitted:
         if store_name:
-            valid_keywords = [k for k in keywords if k.strip()]
-            valid_links = [l for l in links if l.strip()]
+            valid_keywords = [k.strip() for k in keywords if k.strip()]
+            valid_links = [l.strip() for l in links if l.strip()]
+            valid_insta_link = insta_link.strip()
 
             temp_data = {
                 "매장명": store_name,
@@ -136,19 +163,22 @@ with st.form("report_form"):
                 "새소식 업로드 수": news_count,
                 "대표키워드": valid_keywords,
                 "리뷰링크": valid_links,
+                "인스타링크": valid_insta_link,
             }
-            
+
             auto_secs = generate_structured_sections(temp_data)
 
             temp_data["kw_sec"] = custom_kw_sec.strip() if custom_kw_sec.strip() else auto_secs["kw_sec"]
             temp_data["review_sec"] = custom_review_sec.strip() if custom_review_sec.strip() else auto_secs["review_sec"]
             temp_data["news_sec"] = custom_news_sec.strip() if custom_news_sec.strip() else auto_secs["news_sec"]
             temp_data["exp_sec"] = custom_exp_sec.strip() if custom_exp_sec.strip() else auto_secs["exp_sec"]
+            temp_data["insta_sec"] = custom_insta_sec.strip() if custom_insta_sec.strip() else auto_secs["insta_sec"]
 
             st.session_state.report_data.append(temp_data)
             st.success(f"[{store_name}] 보고서가 성공적으로 생성되었습니다!")
         else:
             st.error("매장명은 필수 입력 사항입니다.")
+
 
 # --- [이미지 생성 엔진] ---
 def create_fitted_single_line_image(data):
@@ -165,7 +195,7 @@ def create_fitted_single_line_image(data):
         title_font = section_font = kpi_title_font = kpi_val_font = body_font = ImageFont.load_default()
 
     # 이미지 높이를 넉넉하게 잡고 나중에 크롭
-    img = Image.new("RGB", (img_width, 2400), color=(248, 250, 252))
+    img = Image.new("RGB", (img_width, 3000), color=(248, 250, 252))
     draw = ImageDraw.Draw(img)
 
     # 1. 상단 헤더
@@ -188,12 +218,13 @@ def create_fitted_single_line_image(data):
         kpis.append({"title": "고객 답글 관리", "val": f"{data['답글 수']} 건", "color": (15, 23, 42)})
     if data['새소식 업로드 수'] > 0:
         kpis.append({"title": "새소식 업로드 발행", "val": f"{data['새소식 업로드 수']} 건", "color": (245, 158, 11)})
+    if data.get('인스타링크'):
+        kpis.append({"title": "인스타그램 게시물", "val": "1 건", "color": (219, 39, 119)})
 
     if kpis:
         draw.text((margin, y), "핵심 성과 지표 요약", font=section_font, fill=(15, 23, 42))
         y += 32
 
-        # KPI 개수에 맞춰 카드 너비 동적 계산
         gap = 16
         card_w = (img_width - (margin * 2) - (gap * (len(kpis) - 1))) // len(kpis)
 
@@ -205,42 +236,43 @@ def create_fitted_single_line_image(data):
 
         y += 85 + 32
 
-    # 3. 본문 세부 섹션 랜더링 함수
+    # 3. 본문 세부 섹션 렌더링 함수
     def render_single_line_section(title, raw_text, cur_y, accent_col=(15, 23, 42), bg_col=(255, 255, 255), border_col=(226, 232, 240)):
-        if not raw_text: return cur_y # 내용이 없으면 랜더링 패스
-        
+        if not raw_text:
+            return cur_y
+
         draw.text((margin, cur_y), title, font=section_font, fill=(15, 23, 42))
         cur_y += 32
-        
+
         lines = [line.strip() for line in raw_text.split('\n') if line.strip()]
         block_h = max(60, len(lines) * 26 + 18)
-        
+
         draw_card(margin, cur_y, img_width - margin, cur_y + block_h, bg=bg_col, border=border_col, accent=accent_col)
-        
+
         ly = cur_y + 14
         for line in lines:
             draw.text((margin + 18, ly), line, font=body_font, fill=(30, 41, 59))
             ly += 26
-            
+
         return cur_y + block_h + 32
 
     # [섹션 1] 대표키워드 분석
-    y = render_single_line_section("대표키워드 분석 및 SEO 세팅 보고", data['kw_sec'], y, accent_col=(14, 165, 233))
+    y = render_single_line_section("대표키워드 분석 및 SEO 세팅 보고", data.get('kw_sec', ''), y, accent_col=(14, 165, 233))
 
     # [섹션 2] 리뷰 및 답글
-    y = render_single_line_section("방문자 리뷰 및 고객 답글 관리 보고", data['review_sec'], y, accent_col=(15, 23, 42))
+    y = render_single_line_section("방문자 리뷰 및 고객 답글 관리 보고", data.get('review_sec', ''), y, accent_col=(15, 23, 42))
 
     # [섹션 3] 새소식 업로드 현황
-    y = render_single_line_section("플레이스 새소식 업데이트 및 활성화 보고", data['news_sec'], y, accent_col=(245, 158, 11))
+    y = render_single_line_section("플레이스 새소식 업데이트 및 활성화 보고", data.get('news_sec', ''), y, accent_col=(245, 158, 11))
 
     # [섹션 4] 체험단 / 기자단 배포 보고 및 리스트
-    if data['exp_sec'] or data['리뷰링크']:
+    if data.get('exp_sec') or data.get('리뷰링크'):
         draw.text((margin, y), "체험단 / 기자단 배포 보고 및 리스트", font=section_font, fill=(15, 23, 42))
         y += 32
 
-        exp_lines = [line.strip() for line in data['exp_sec'].split('\n') if line.strip()]
-        links = data['리뷰링크']
-        
+        exp_lines = [line.strip() for line in data.get('exp_sec', '').split('\n') if line.strip()]
+        links = data.get('리뷰링크', [])
+
         link_section_h = (len(links) * 24) if links else 24
         card_h = max(70, (len(exp_lines) * 26) + link_section_h + 28)
 
@@ -260,31 +292,57 @@ def create_fitted_single_line_image(data):
                 ly += 24
         else:
             draw.text((margin + 18, ly), "등록된 리뷰 링크가 없습니다.", font=body_font, fill=(148, 163, 184))
-        
+
         y += card_h + 32
 
+    # [섹션 5] 인스타그램 게시물 보고 및 링크
+    if data.get('insta_sec') or data.get('인스타링크'):
+        draw.text((margin, y), "인스타그램 게시물 운영 보고", font=section_font, fill=(15, 23, 42))
+        y += 32
+
+        insta_lines = [line.strip() for line in data.get('insta_sec', '').split('\n') if line.strip()]
+        insta_link = data.get('인스타링크', "").strip()
+
+        link_section_h = 24 if insta_link else 0
+        insta_card_h = max(70, (len(insta_lines) * 26) + link_section_h + 28)
+
+        draw_card(margin, y, img_width - margin, y + insta_card_h, accent=(219, 39, 119))
+
+        ly = y + 14
+        for line in insta_lines:
+            draw.text((margin + 18, ly), line, font=body_font, fill=(30, 41, 59))
+            ly += 26
+
+        if insta_link:
+            if insta_lines:
+                ly += 6
+            draw.text((margin + 18, ly), f"게시물 링크: {insta_link}", font=body_font, fill=(219, 39, 119))
+
+        y += insta_card_h + 32
+
     # 하단 크롭
-    final_y = y - 10 # 마지막 여백 조정
+    final_y = max(h_header + 40, y - 10)
     cropped_img = img.crop((0, 0, img_width, final_y))
 
     buf = BytesIO()
     cropped_img.save(buf, format="PNG")
     return buf.getvalue()
 
+
 # --- [3] 결과 출력 ---
 if st.session_state.report_data:
     st.divider()
     st.subheader("📤 생성된 보고서 및 카톡 전달 문구")
-    
+
     for idx, data in enumerate(st.session_state.report_data):
         with st.container():
             col1, col2 = st.columns([1.2, 1])
-            
+
             with col1:
                 st.markdown(f"### 🖼️ [{data['매장명']}] 월간 보고서 이미지")
                 img_bytes = create_fitted_single_line_image(data)
                 st.image(img_bytes, use_container_width=True)
-                
+
                 st.download_button(
                     label=f"📥 {data['매장명']} 보고서 이미지(PNG) 다운로드",
                     data=img_bytes,
@@ -292,18 +350,23 @@ if st.session_state.report_data:
                     mime="image/png",
                     key=f"dl_btn_{idx}"
                 )
-                
+
             with col2:
                 st.markdown(f"### 📱 [{data['매장명']}] 카톡 발송용 통합 요약 리포트")
-                
+
                 kakao_text = f"안녕하세요 대표님! [{data['매장명']}] 월간 마케팅 통합 보고서 전달드립니다.\n\n"
-                
+
                 # 핵심 성과 요약 (조건부 추가)
                 kpi_lines = []
-                if data['방문자 리뷰 수'] > 0: kpi_lines.append(f"• 당월 방문자 리뷰: {data['방문자 리뷰 수']}건 유입")
-                if data['답글 수'] > 0: kpi_lines.append(f"• 고객 답글 관리: {data['답글 수']}건 (100% 완료)")
-                if data['새소식 업로드 수'] > 0: kpi_lines.append(f"• 플레이스 새소식: 당월 {data['새소식 업로드 수']}건 업로드 완료")
-                
+                if data['방문자 리뷰 수'] > 0:
+                    kpi_lines.append(f"• 당월 방문자 리뷰: {data['방문자 리뷰 수']}건 유입")
+                if data['답글 수'] > 0:
+                    kpi_lines.append(f"• 고객 답글 관리: {data['답글 수']}건 (100% 완료)")
+                if data['새소식 업로드 수'] > 0:
+                    kpi_lines.append(f"• 플레이스 새소식: 당월 {data['새소식 업로드 수']}건 업로드 완료")
+                if data.get('인스타링크'):
+                    kpi_lines.append("• 인스타그램 게시물: 당월 1건 발행 완료")
+
                 if kpi_lines:
                     kakao_text += "📌 [월간 핵심 성과 요약]\n" + "\n".join(kpi_lines) + "\n\n"
 
@@ -312,12 +375,14 @@ if st.session_state.report_data:
                 kw_str = ", ".join(data['대표키워드']) if data['대표키워드'] else ""
                 link_count = len(data['리뷰링크'])
 
-                if data['새소식 업로드 수'] > 0 or data['news_sec']:
+                if data['새소식 업로드 수'] > 0 or data.get('news_sec'):
                     exec_lines.append("• 플레이스 활성화: 새소식 업로드를 통한 최적화 지수(SEO) 상승 및 최신 정보 제공")
-                if data['대표키워드'] or data['kw_sec']:
+                if data['대표키워드'] or data.get('kw_sec'):
                     exec_lines.append(f"• 대표키워드 최적화: ({kw_str}) 상권 분석 기반 핵심 태그 구조화 완료")
-                if data['리뷰링크'] or data['exp_sec']:
+                if data['리뷰링크'] or data.get('exp_sec'):
                     exec_lines.append(f"• 체험단/기자단 배포: 당월 총 {link_count}건 콘텐츠 배포 완료")
+                if data.get('인스타링크') or data.get('insta_sec'):
+                    exec_lines.append("• 인스타그램 운영: 당월 1건 게시물 발행 완료")
 
                 if exec_lines:
                     kakao_text += "📌 [주요 마케팅 집행 현황]\n" + "\n".join(exec_lines) + "\n\n"
@@ -328,6 +393,10 @@ if st.session_state.report_data:
                     for i, link in enumerate(data['리뷰링크']):
                         kakao_text += f"{i+1}. {link}\n"
                     kakao_text += "\n"
+
+                # 인스타 링크 (조건부 추가)
+                if data.get('인스타링크'):
+                    kakao_text += f"📸 [인스타그램 게시물 링크]\n{data['인스타링크']}\n\n"
 
                 kakao_text += (
                     f"📄 상세 항목별 세부 리포트는 함께 첨부해 드린 보고서 이미지를 확인해 주세요!\n"
